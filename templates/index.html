@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Karapan Sapi Madura — Kuis Bahasa Indonesia XI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- Canvas 3D Three.js -->
+  <div id="game-container"></div>
+
+  <!-- Canvas Efek Konfeti Meriah -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Efek Cahaya Emas Transisi Revive -->
+  <div id="revive-flash"></div>
+
+  <!-- LAYAR MULAI -->
+  <div id="start-screen">
+    <div class="start-card">
+      <div class="badge-madura">PROJEK AKHIR INFORMATIKA — SMA NEGERI 1 BANGKALAN</div>
+      <h1 class="title-main">KARAPAN SAPI</h1>
+      <div class="title-sub">Kuis Bahasa Indonesia Kelas XI</div>
+      <div class="desc-box">
+        Pacu sepasang sapi karapanmu melewati lintasan Madura! Hindari rintangan (<b>← →</b> / geser layar, <b>↑</b> lompat, <b>↓</b> menunduk), kumpulkan koin serta Power-Up, jangan sampai terkejar Sapi Rival, dan selesaikan <b>5 Pos Kuis</b>!
+      </div>
+      <button class="btn-mulai" id="btn-start">MULAI</button>
+    </div>
+  </div>
+
+  <!-- HUD SAAT BERMAIN -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <button class="icon-btn btn-pause" id="btn-pause" title="Jeda (Esc)">⏸</button>
+        <button class="icon-btn btn-sound" id="btn-sound" title="Suara">🔊</button>
+        <div class="hearts-box" id="hearts-display">❤️❤️❤️</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="mission-title">MISI KARAPAN BAHASA INDONESIA</div>
+        <div class="mission-pos" id="pos-display">⭐ Pos Kuis: 0 / 5 Selesai</div>
+        <div class="progress-track"><div class="progress-fill" id="pos-progress"></div></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-pill">SKOR <span id="score-display">000000</span></div>
+        <div class="coin-pill"><span class="coin-icon"></span><span id="coin-display">0</span></div>
+        <div class="powerup-badge" id="powerup-badge">⚡ AKTIF!</div>
+      </div>
+    </div>
+
+    <div class="chaser-panel">
+      <div class="chaser-header">
+        <span>🐂 KEJARAN SAPI RIVAL</span>
+        <span class="chaser-status" id="chaser-status">MENGEJAR</span>
+      </div>
+      <div class="chaser-bar-bg">
+        <div class="chaser-bar-fill" id="chaser-bar"></div>
+      </div>
+      <div class="chaser-tip">Jangan menabrak rintangan agar Sapi Rival tidak menyalipmu!</div>
+    </div>
+
+    <div class="controls-pad">
+      <button class="ctrl-btn ctrl-up" id="ctrl-up">▲</button>
+      <button class="ctrl-btn ctrl-left" id="ctrl-left">◀</button>
+      <button class="ctrl-btn ctrl-down" id="ctrl-down">▼</button>
+      <button class="ctrl-btn ctrl-right" id="ctrl-right">▶</button>
+    </div>
+  </div>
+
+  <!-- NOTIFIKASI MELAYANG -->
+  <div id="toast">Pos Kuis 1 / 5 Selesai!</div>
+
+  <!-- MODAL MENU JEDA (PAUSE MENU) -->
+  <div class="modal-overlay" id="pause-modal">
+    <div class="modal-box pause-box">
+      <div style="font-size:44px; margin-bottom:6px;">⏸️</div>
+      <h2 class="pause-title">GAME DIJEDA</h2>
+      <p class="pause-sub">Istirahat sejenak sebelum memacu sapi lagi!</p>
+      <div class="pause-menu-btns">
+        <button class="btn-action" id="btn-resume">▶ LANJUTKAN</button>
+        <button class="btn-action btn-amber" id="btn-pause-restart">🔄 MULAI ULANG</button>
+        <button class="btn-action btn-blue" id="btn-pause-sound">🔊 SUARA: AKTIF</button>
+        <button class="btn-action btn-red" id="btn-pause-home">🏠 MENU UTAMA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL REVIVE / CONTINUE SYSTEM -->
+  <div class="modal-overlay end-overlay" id="revive-modal">
+    <div class="revive-panel">
+      <div class="madura-corner tl"></div>
+      <div class="madura-corner tr"></div>
+      <div class="madura-corner bl"></div>
+      <div class="madura-corner br"></div>
+
+      <div class="revive-icon">💔🐂</div>
+      <h2 class="revive-title">GAME OVER</h2>
+      <p class="revive-subtitle">Nyawamu habis! Gunakan koin untuk bangkit kembali dan lanjutkan balapan dari posisi terakhir.</p>
+
+      <div class="revive-stats">
+        <div class="r-stat">
+          <div class="r-stat-label">SKOR SAAT INI</div>
+          <div class="r-stat-val" id="revive-score">0</div>
+        </div>
+        <div class="r-stat">
+          <div class="r-stat-label">TOTAL KOIN</div>
+          <div class="r-stat-val" id="revive-total-coin" style="color:#d97706;">0</div>
+        </div>
+        <div class="r-stat">
+          <div class="r-stat-label">KOIN TERSEDIA</div>
+          <div class="r-stat-val" id="revive-avail-coin" style="color:#15803d;">0</div>
+        </div>
+      </div>
+
+      <div class="revive-info-box" id="revive-info-box">
+        Kesempatan Lanjutkan: <strong id="revive-count-text">0 / 3</strong> &bull; Biaya: <strong id="revive-cost-text">100 Koin</strong>
+      </div>
+
+      <div class="revive-warning" id="revive-warning" style="display:none;"></div>
+
+      <div class="revive-actions">
+        <button class="btn-emerald btn-revive-gold" id="btn-revive-continue">
+          ✨ LANJUTKAN (100 <span class="coin-icon"></span>)
+        </button>
+        <button class="btn-action btn-red" id="btn-revive-end">
+          🏁 AKHIRI PERMAINAN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL POS KUIS -->
+  <div class="modal-overlay" id="quiz-modal">
+    <div class="modal-box">
+      <div class="quiz-top">
+        <span class="quiz-badge" id="quiz-pos-label">POS KUIS 1 / 5</span>
+        <span class="quiz-reward" id="quiz-materi-label">Materi: Teks Prosedur</span>
+      </div>
+      <div class="quiz-question" id="quiz-question">Memuat soal...</div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="feedback-box" id="quiz-feedback"></div>
+      <button class="btn-action" id="btn-continue" style="display:none;">LANJUTKAN BERLARI! 🐂💨</button>
+    </div>
+  </div>
+
+  <!-- MODAL AKHIR (VICTORY & GAME OVER UPGRADED) -->
+  <div class="modal-overlay end-overlay" id="end-modal">
+    <div class="victory-panel" id="victory-panel">
+      <div class="madura-corner tl"></div>
+      <div class="madura-corner tr"></div>
+      <div class="madura-corner bl"></div>
+      <div class="madura-corner br"></div>
+
+      <div class="victory-header">
+        <div class="sunburst-rays" id="victory-rays"></div>
+        <div class="emblem-wrap" id="end-emblem">
+          <svg class="victory-svg" viewBox="0 0 260 130" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="45%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+              <linearGradient id="cupShade" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="100%" stop-color="#ca8a04"/>
+              </linearGradient>
+              <linearGradient id="bullGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#d97706"/>
+                <stop offset="100%" stop-color="#7c2d12"/>
+              </linearGradient>
+            </defs>
+            <path d="M35 105 Q130 125 225 105" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+            <polygon points="130,112 138,120 130,126 122,120" fill="#facc15" stroke="#92400e" stroke-width="1.5"/>
+            <g transform="translate(16, 42)">
+              <polygon points="10,45 48,40 55,58 18,62" fill="url(#bullGrad)" stroke="#451a03" stroke-width="2"/>
+              <polygon points="44,32 64,38 56,54 40,48" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+              <path d="M52,33 Q62,18 68,26" fill="none" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>
+              <path d="M46,31 Q42,16 36,24" fill="none" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="45,30 56,33 51,22" fill="#facc15" stroke="#92400e" stroke-width="1.5"/>
+              <circle cx="54" cy="42" r="2.2" fill="#111"/>
+            </g>
+            <g transform="translate(244, 42) scale(-1, 1)">
+              <polygon points="10,45 48,40 55,58 18,62" fill="url(#bullGrad)" stroke="#451a03" stroke-width="2"/>
+              <polygon points="44,32 64,38 56,54 40,48" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+              <path d="M52,33 Q62,18 68,26" fill="none" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>
+              <path d="M46,31 Q42,16 36,24" fill="none" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="45,30 56,33 51,22" fill="#facc15" stroke="#92400e" stroke-width="1.5"/>
+              <circle cx="54" cy="42" r="2.2" fill="#111"/>
+            </g>
+            <g transform="translate(88, 8)">
+              <path d="M12,24 C-6,24 -6,54 18,56" fill="none" stroke="url(#goldGrad)" stroke-width="7" stroke-linecap="round"/>
+              <path d="M72,24 C90,24 90,54 66,56" fill="none" stroke="url(#goldGrad)" stroke-width="7" stroke-linecap="round"/>
+              <polygon points="10,14 74,14 64,62 42,74 20,62" fill="url(#goldGrad)" stroke="#92400e" stroke-width="2.5"/>
+              <polygon points="42,14 74,14 64,62 42,74" fill="url(#cupShade)" opacity="0.45"/>
+              <polygon points="42,26 46,36 56,36 48,42 51,52 42,46 33,52 36,42 28,36 38,36" fill="#fffbeb" stroke="#b45309" stroke-width="1"/>
+              <rect x="35" y="72" width="14" height="16" fill="url(#goldGrad)" stroke="#92400e" stroke-width="2"/>
+              <polygon points="22,88 62,88 68,100 16,100" fill="#7c2d12" stroke="#facc15" stroke-width="2.5"/>
+              <rect x="28" y="92" width="28" height="4" rx="2" fill="#facc15"/>
+            </g>
+            <circle cx="72" cy="24" r="3.5" fill="#fef08a"/>
+            <circle cx="192" cy="28" r="4" fill="#fef08a"/>
+            <circle cx="130" cy="6" r="3" fill="#ffffff"/>
+          </svg>
+        </div>
+
+        <h2 class="victory-title" id="end-title">JUARA KARAPAN!</h2>
+        <p class="victory-subtitle" id="end-subtitle"></p>
+      </div>
+
+      <div class="victory-stats">
+        <div class="v-stat-card stat-score">
+          <div class="v-stat-icon">🏆</div>
+          <div class="v-stat-label">SKOR</div>
+          <div class="v-stat-val" id="end-score">0</div>
+        </div>
+        <div class="v-stat-card stat-coin">
+          <div class="v-stat-icon"><span class="coin-icon lg"></span></div>
+          <div class="v-stat-label">KOIN</div>
+          <div class="v-stat-val" id="end-coin">0</div>
+        </div>
+        <div class="v-stat-card stat-pos">
+          <div class="v-stat-icon">🚩</div>
+          <div class="v-stat-label">POS KUIS</div>
+          <div class="v-stat-val" id="end-pos">0 / 5</div>
+        </div>
+      </div>
+
+      <div class="joki-panel">
+        <div class="joki-panel-header">
+          <span>🏅</span>
+          <h4>Catatan &amp; Rekomendasi Joki</h4>
+        </div>
+        <div class="joki-list" id="summary-content">
+          Memuat ringkasan balapan...
+        </div>
+      </div>
+
+      <div class="victory-actions">
+        <button class="btn-emerald" id="btn-restart">
+          <span class="btn-ico">🔄</span> COBA LAGI
+        </button>
+        <button class="btn-menu-secondary" id="btn-end-home">
+          <span class="btn-ico">🏠</span> KEMBALI KE MENU
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="/static/js/game.js"></script>
+</body>
+</html>
